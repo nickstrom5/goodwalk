@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showPaywall = false
     @State private var showAddDog = false
+    @State private var restoreResult: String?
 
     var body: some View {
         NavigationStack {
@@ -97,7 +98,7 @@ struct SettingsView: View {
                     } header: {
                         Text("Today's walks")
                     } footer: {
-                        Text("Swipe to delete a walk logged by mistake.")
+                        Text("Swipe to delete a walk logged by mistake. For an earlier day, open it from the calendar in Stats.")
                     }
                 }
 
@@ -112,7 +113,11 @@ struct SettingsView: View {
                     } else {
                         Button("Upgrade to Good Walk Pro") { showPaywall = true }
                     }
-                    Button("Restore purchases") { Task { await store.restore() } }
+                    Button("Restore purchases") {
+                        Task {
+                            restoreResult = await store.restore() ? "Good Walk Pro is active." : StoreManager.nothingToRestore
+                        }
+                    }
                 }
 
                 HelpSection()
@@ -132,6 +137,11 @@ struct SettingsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .alert("Restore purchases", isPresented: Binding(get: { restoreResult != nil }, set: { if !$0 { restoreResult = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(restoreResult ?? "")
             }
             .sheet(isPresented: $showPaywall) {
                 PaywallView(context: .home, onFinished: { showPaywall = false })

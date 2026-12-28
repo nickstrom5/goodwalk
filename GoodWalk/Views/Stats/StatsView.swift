@@ -30,6 +30,7 @@ struct StatsView: View {
         NavigationStack {
             GeometryReader { geo in
                 let isWide = geo.size.width >= Self.twoPaneWidth
+                let summary = self.summary   // built from the whole log; once per pass is enough
                 ScrollView(showsIndicators: false) {
                     Group {
                         if isWide {
@@ -206,15 +207,24 @@ private struct MonthCard: View {
             HStack {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left").font(.headline)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Previous month")
                 Spacer()
-                Text(summary.title())
-                    .font(Theme.Font.headline)
-                    .foregroundStyle(Theme.textPrimary)
+                VStack(spacing: 2) {
+                    Text(summary.title())
+                        .font(Theme.Font.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("\(summary.walkedDays) of \(summary.days.filter { $0.date != nil }.count) days")
+                        .font(Theme.Font.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 Spacer()
                 Button(action: onForward) {
                     Image(systemName: "chevron.right").font(.headline)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .disabled(!canGoForward)
                 .opacity(canGoForward ? 1 : 0.25)
@@ -234,18 +244,17 @@ private struct MonthCard: View {
                 }
             }
 
+            // The day count sits under the month name: sharing this row wrapped "Shorter walk".
             HStack(spacing: 16) {
                 Legend(filled: true, text: "Target met")
                 Legend(filled: false, text: "Shorter walk")
-                Spacer()
                 if summary.days.contains(where: { $0.hasPhoto }) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Theme.textTertiary)
+                    HStack(spacing: 6) {
+                        Circle().fill(Theme.accent).frame(width: 5, height: 5)
+                        Text("Photo").font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
+                    }
                 }
-                Text("\(summary.walkedDays) of \(summary.days.filter { $0.date != nil }.count) days")
-                    .font(Theme.Font.caption)
-                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
             }
         }
         .padding(18)

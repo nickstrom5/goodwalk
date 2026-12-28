@@ -25,6 +25,7 @@ struct WalkResultView: View {
     @State private var showSourceChoice = false
     @State private var showLibrary = false
     @State private var shareImage: UIImage?
+    @State private var confirmDelete = false
 
     private var dog: DogProfile { appState.dog }
     /// Whoever was actually on this walk, so a walk with both dogs says both names.
@@ -34,7 +35,11 @@ struct WalkResultView: View {
     }
     private var card: ShareCardView {
         ShareCardView.walk(dogName: walkedWith, image: photo ?? appState.dogImage, walk: walk,
-                           streak: appState.household.streak)
+                           streak: showsStreak ? appState.household.streak : 0)
+    }
+    /// Today's streak belongs on today's card. A walk from last March didn't happen on it.
+    private var showsStreak: Bool {
+        context == .justFinished || Calendar.current.isDateInToday(walk.day(in: .current))
     }
 
     var body: some View {
@@ -66,6 +71,12 @@ struct WalkResultView: View {
                             shareImage = card.render()
                         }
                         TertiaryButton(title: "Done") { dismiss() }
+                        if context == .fromLog {
+                            Button("Delete this walk", role: .destructive) { confirmDelete = true }
+                                .font(Theme.Font.body)
+                                .foregroundStyle(Theme.danger)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
                         Text(photo == nil
                              ? "A photo you add is kept with this walk on your phone, and you can find it again on the calendar."
                              : "Saved to this walk. It stays on your phone; the card leaves only when you share it.")
@@ -90,6 +101,15 @@ struct WalkResultView: View {
             Button("Choose from library") { showLibrary = true }
             Button("Cancel", role: .cancel) {}
         }
+        .confirmationDialog("Delete this walk?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                appState.delete(walk)
+                dismiss()
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("Its minutes, miles and photo go with it, and a streak that counted on it changes. This can't be undone.")
+        }
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in keep(image) }
                 .ignoresSafeArea()
@@ -110,8 +130,9 @@ struct WalkResultView: View {
     }
 
     private func keep(_ image: UIImage) {
-        photo = image
         appState.setWalkPhoto(image, for: walk.id)
+        // Show the stored copy: a 48 MP original held here is close to 200 MB in memory.
+        photo = appState.walkPhoto(for: walk.id) ?? image
     }
 
     private func removePhoto() {

@@ -213,7 +213,9 @@ struct PaywallView: View {
 
     private var footer: some View {
         HStack(spacing: 18) {
-            Button("Restore") { Task { await store.restore() } }
+            Button("Restore") {
+                Task { if await !store.restore() { store.purchaseError = StoreManager.nothingToRestore } }
+            }
             Link("Terms", destination: Config.termsURL)
             Link("Privacy", destination: Config.privacyURL)
         }

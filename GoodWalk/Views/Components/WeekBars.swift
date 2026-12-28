@@ -37,6 +37,9 @@ struct WeekBars: View {
                     }
                     .frame(maxWidth: .infinity)
                     .opacity(day.isFuture ? 0.45 : 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide)))
+                    .accessibilityValue(day.isFuture ? "still to come" : "\(day.minutes) of \(goal) minutes")
                 }
             }
         }

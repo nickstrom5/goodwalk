@@ -15,7 +15,11 @@ struct ShareCardView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             backdrop
-            LinearGradient(colors: [.clear, .clear, Color.black.opacity(0.80)],
+            // Dark by the time the headline starts, however many lines it runs to: on a bright
+            // photo white text halfway up the card was unreadable.
+            LinearGradient(stops: [.init(color: .clear, location: 0.40),
+                                   .init(color: .black.opacity(0.50), location: 0.64),
+                                   .init(color: .black.opacity(0.82), location: 1)],
                            startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {

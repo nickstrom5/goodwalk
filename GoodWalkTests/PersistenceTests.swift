@@ -82,7 +82,7 @@ final class PersistenceTests: XCTestCase {
         dog.breedName = "Beagle"
         let walk = Walk(start: Date(timeIntervalSinceReferenceDate: 780_000_000), minutes: 30,
                         distanceMeters: 1600, distanceEstimated: false, source: .timer,
-                        dogIDs: [dog.id], hasPhoto: true)
+                        dogIDs: [dog.id], hasPhoto: true, timeZoneID: "Asia/Tokyo")
         let decodedDog = try JSONDecoder().decode(DogProfile.self, from: JSONEncoder().encode(dog))
         let decodedWalk = try JSONDecoder().decode(Walk.self, from: JSONEncoder().encode(walk))
         XCTAssertEqual(decodedDog, dog)

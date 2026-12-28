@@ -11,8 +11,10 @@ enum Theme {
     static let accentSoft = accent.opacity(0.14)
     static let onAccent = Color.white
     static let textPrimary = Color(red: 0.180, green: 0.133, blue: 0.098)     // dark brown
-    static let textSecondary = textPrimary.opacity(0.66)
-    static let textTertiary = textPrimary.opacity(0.42)
+    static let textSecondary = textPrimary.opacity(0.74)
+    /// 0.66 is the lightest that keeps small text at 4.5:1 on cream. The guideline and the billing
+    /// terms are set in it, so it has to be readable. Same value as the site's `--faint`.
+    static let textTertiary = textPrimary.opacity(0.66)
     static let danger = Color(red: 0.800, green: 0.250, blue: 0.220)
     static let warning = Color(red: 0.870, green: 0.600, blue: 0.130)
     static let success = Color(red: 0.298, green: 0.624, blue: 0.439)         // leaf green

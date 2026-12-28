@@ -9,9 +9,9 @@ enum Support {
     static let email = "support@getgoodwalk.app"
     static let helpURL = URL(string: "https://getgoodwalk.app/support.html")!
 
-    /// Numeric App Store ID (App Store Connect → App Information → Apple ID). Empty until the
-    /// listing exists; the "Rate" row stays hidden until it is set.
-    static let appStoreID = ""
+    /// Numeric App Store ID (App Store Connect → App Information → Apple ID). The "Rate" row in
+    /// Settings needs it; empty hides the row.
+    static let appStoreID = "6814555254"
 
     static var reviewURL: URL? {
         appStoreID.isEmpty ? nil : URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")

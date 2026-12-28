@@ -264,9 +264,14 @@ final class AppState: ObservableObject {
         activeWalkDogIDs = []
         WalkActivityController.endAll()
         guard seconds >= 30 else { return nil }
-        let minutes = max(1, Int((Double(seconds) / 60).rounded()))
+        // A timer nobody stopped is not a fourteen-hour walk. Same limit the Live Activity runs to.
+        let longest = Int(WalkActivityController.maximumDuration) / 60
+        let timed = max(1, Int((Double(seconds) / 60).rounded()))
+        let minutes = min(longest, timed)
+        // An estimate follows the minutes kept; a pedometer reading is steps really taken.
+        let distance = timed > longest && !tracker.isMeasured ? nil : measured
         let walk = Walk(start: start, minutes: minutes,
-                        distanceMeters: measured ?? WalkPlan.estimatedMeters(forMinutes: minutes),
+                        distanceMeters: distance ?? WalkPlan.estimatedMeters(forMinutes: minutes),
                         distanceEstimated: measured == nil || !tracker.isMeasured, source: .timer,
                         dogIDs: walking, timeZoneID: cal.timeZone.identifier)
         add(walk)
@@ -428,17 +433,15 @@ final class AppState: ObservableObject {
     func setDogPhoto(_ image: UIImage, for dogID: UUID? = nil) {
         let id = dogID ?? selectedDogID
         dogImages[id] = DogPhotoStore.save(image, for: id) ?? image
-        if id == selectedDogID { DogPhotoStore.mirrorToWidget(dogImages[id]) }
+        if id == selectedDogID, mirrorPhotoToWidget() { WidgetCenter.shared.reloadAllTimelines() }
         Analytics.track(.photoAdded)
-        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func removeDogPhoto(for dogID: UUID? = nil) {
         let id = dogID ?? selectedDogID
         DogPhotoStore.delete(for: id)
         dogImages[id] = nil
-        if id == selectedDogID { DogPhotoStore.mirrorToWidget(nil) }
-        WidgetCenter.shared.reloadAllTimelines()
+        if id == selectedDogID, mirrorPhotoToWidget() { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     // MARK: - Intent
@@ -463,17 +466,54 @@ final class AppState: ObservableObject {
         mirrorToWidget()
     }
 
+    /// Everything the widget reads, apart from the photo.
+    private struct WidgetValues: Equatable {
+        var dogName: String
+        var goalMinutes: Int
+        var minutesToday: Int
+        var minutesDay: String
+        var streak: Int
+        var streakThrough: String
+        var dogCount: Int
+    }
+
+    private var mirroredValues: WidgetValues?
+    private var mirroredPhoto: UIImage?
+    private var hasMirroredPhoto = false
+
+    /// Hands the widget what it shows, and only when that changed. This runs on every recompute,
+    /// which includes each letter typed into the name field: re-encoding the photo there made
+    /// typing stutter, and iOS rations how often a widget may reload.
     private func mirrorToWidget() {
-        defaults.set(dog.displayName, forKey: AppGroup.Key.dogName)
-        defaults.set(dog.dailyGoal, forKey: AppGroup.Key.goalMinutes)
-        defaults.set(stats.minutesToday, forKey: AppGroup.Key.minutesToday)
-        defaults.set(AppGroup.dayFormatter.string(from: Date()), forKey: AppGroup.Key.minutesDay)
-        defaults.set(household.streak, forKey: AppGroup.Key.streak)
-        defaults.set(household.everyoneWalkedToday ? AppGroup.dayFormatter.string(from: Date()) : yesterdayKey,
-                     forKey: AppGroup.Key.streakThrough)
-        defaults.set(dogs.count, forKey: AppGroup.Key.dogCount)
-        DogPhotoStore.mirrorToWidget(dogImages[selectedDogID])
+        let today = AppGroup.dayFormatter.string(from: Date())
+        let values = WidgetValues(dogName: dog.displayName, goalMinutes: dog.dailyGoal,
+                                  minutesToday: stats.minutesToday, minutesDay: today,
+                                  streak: household.streak,
+                                  streakThrough: household.everyoneWalkedToday ? today : yesterdayKey,
+                                  dogCount: dogs.count)
+        let photoChanged = mirrorPhotoToWidget()
+        guard photoChanged || values != mirroredValues else { return }
+        mirroredValues = values
+        defaults.set(values.dogName, forKey: AppGroup.Key.dogName)
+        defaults.set(values.goalMinutes, forKey: AppGroup.Key.goalMinutes)
+        defaults.set(values.minutesToday, forKey: AppGroup.Key.minutesToday)
+        defaults.set(values.minutesDay, forKey: AppGroup.Key.minutesDay)
+        defaults.set(values.streak, forKey: AppGroup.Key.streak)
+        defaults.set(values.streakThrough, forKey: AppGroup.Key.streakThrough)
+        defaults.set(values.dogCount, forKey: AppGroup.Key.dogCount)
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Writes the widget's small photo when the dog on screen has a different one than last time.
+    /// Returns true when it did.
+    @discardableResult
+    private func mirrorPhotoToWidget() -> Bool {
+        let photo = dogImages[selectedDogID]
+        guard !hasMirroredPhoto || photo !== mirroredPhoto else { return false }
+        hasMirroredPhoto = true
+        mirroredPhoto = photo
+        DogPhotoStore.mirrorToWidget(photo)
+        return true
     }
 
     /// The streak as computed counts through yesterday when today isn't complete yet.
