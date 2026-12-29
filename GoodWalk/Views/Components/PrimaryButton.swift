@@ -94,7 +94,7 @@ struct Chip: View {
                     Image(systemName: symbol)
                         .font(.subheadline.weight(.semibold))
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: symbol == nil ? .center : .leading, spacing: 1) {
                     Text(label)
                         .font(Theme.Font.headline)
                         .lineLimit(1)
