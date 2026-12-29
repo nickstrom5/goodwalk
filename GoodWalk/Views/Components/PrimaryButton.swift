@@ -16,7 +16,6 @@ struct PrimaryButton: View {
                     if let subtitle {
                         Text(subtitle)
                             .font(Theme.Font.caption)
-                            .opacity(0.85)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)   // the button is 58 pt; a wrap would clip
                             .padding(.horizontal, 12)
@@ -95,7 +94,7 @@ struct Chip: View {
                     Image(systemName: symbol)
                         .font(.subheadline.weight(.semibold))
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: symbol == nil ? .center : .leading, spacing: 1) {
                     Text(label)
                         .font(Theme.Font.headline)
                         .lineLimit(1)

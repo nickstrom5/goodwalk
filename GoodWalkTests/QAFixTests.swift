@@ -67,4 +67,49 @@ final class QAFixTests: XCTestCase {
         state.refreshForToday()
         XCTAssertEqual(state.stats.minutesToday, 25)
     }
+
+    // MARK: - December QA
+
+    /// Build 5 kept each walk's time zone in memory but never wrote it down, so the day a walk
+    /// was logged on still moved after a flight once the app had been closed.
+    func testAWalkKeepsItsTimeZoneAfterARelaunch() {
+        let (state, rex, _) = twoDogs()
+        state.quickLog(minutes: 25, source: .quickLog, dogIDs: [rex.id])
+        XCTAssertNotNil(state.walks[0].timeZoneID)
+        let relaunched = AppState(defaults: defaults, tracker: MockDistanceTracker())
+        XCTAssertEqual(relaunched.walks[0].timeZoneID, state.walks[0].timeZoneID)
+    }
+
+    func testATimerLeftRunningOvernightIsCapped() {
+        let (state, _, _) = twoDogs()
+        let start = Date().addingTimeInterval(-14 * 3600)
+        state.startWalk(source: "test", at: start)
+        let walk = state.finishWalk()
+        XCTAssertEqual(walk?.minutes, 8 * 60)
+        XCTAssertEqual(walk?.distanceMeters ?? 0, WalkPlan.estimatedMeters(forMinutes: 8 * 60), accuracy: 0.1)
+    }
+
+    func testAnOrdinaryWalkIsNotCapped() {
+        let (state, _, _) = twoDogs()
+        let start = Date().addingTimeInterval(-42 * 60)
+        state.startWalk(source: "test", at: start)
+        XCTAssertEqual(state.finishWalk()?.minutes, 42)
+    }
+
+    func testTheWidgetFollowsTheDogAndTheirMinutes() {
+        let (state, rex, juno) = twoDogs()
+        state.select(rex.id)
+        state.quickLog(minutes: 25, source: .quickLog, dogIDs: [rex.id])
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Key.dogName), "Rex")
+        XCTAssertEqual(defaults.integer(forKey: AppGroup.Key.minutesToday), 25)
+        state.select(juno.id)
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Key.dogName), "Juno")
+        XCTAssertEqual(defaults.integer(forKey: AppGroup.Key.minutesToday), 0)
+        XCTAssertEqual(defaults.integer(forKey: AppGroup.Key.goalMinutes), 30)
+    }
+
+    func testTheRateLinkIsSet() {
+        XCTAssertEqual(Support.reviewURL?.absoluteString,
+                       "https://apps.apple.com/app/id6814555254?action=write-review")
+    }
 }

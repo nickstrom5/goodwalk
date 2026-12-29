@@ -37,6 +37,9 @@
     --radius: 20px; --shadow: 0 1px 2px rgba(46,34,25,.06), 0 8px 24px rgba(46,34,25,.06);
   }
   * { box-sizing: border-box; }
+  /* No single word left alone on the last line of a heading or a paragraph. */
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, figcaption { text-wrap: pretty; }
   html { color-scheme: light; scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
@@ -80,6 +83,13 @@
   caption { text-align: left; padding: 14px 16px 4px; font-weight: 700; }
   th, td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--raised); vertical-align: top; }
   thead th { border-top: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+  /* Three short tables, not one wide one: on a phone the age factors were off the edge. */
+  .factors { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 14px; align-items: start; margin: 16px 0; }
+  .factors .tablewrap { margin: 0; }
+  .factors .hide { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .factors th, .factors td { padding: 9px 14px; }
+  .factors td:last-child { font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .factors { grid-template-columns: 1fr; } }
   .calc { margin: 18px 0; display: grid; gap: 14px; }
   .calc .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .calc label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
@@ -233,17 +243,40 @@
       </div>
       <p style="margin:0;font-size:14px">A general guideline, not veterinary advice. In the app you can raise or lower it at any time.</p>
     </form>
-    <div class="tablewrap"><table>
-      <caption>The numbers behind the calculator</caption>
-      <thead><tr><th scope="col">Size</th><th scope="col">Base</th><th scope="col">Breed type</th><th scope="col">Factor</th><th scope="col">Age</th><th scope="col">Factor</th></tr></thead>
-      <tbody>
-        <tr><td>Toy</td><td>30</td><td>Flat-faced</td><td>0.6</td><td>Puppy</td><td>0.6</td></tr>
-        <tr><td>Small</td><td>40</td><td>Companion, terrier, hound, mixed</td><td>1.0</td><td>Adult</td><td>1.0</td></tr>
-        <tr><td>Medium</td><td>60</td><td>Working</td><td>1.15</td><td>Senior</td><td>0.7</td></tr>
-        <tr><td>Large</td><td>90</td><td>Sporting</td><td>1.35</td><td></td><td></td></tr>
-        <tr><td>Giant</td><td>60</td><td>Herding</td><td>1.5</td><td></td><td></td></tr>
-      </tbody>
-    </table></div>
+    <h3>The numbers behind the calculator</h3>
+    <div class="factors">
+      <div class="tablewrap"><table>
+        <caption class="hide">Size and what it adds to the sum</caption>
+        <thead><tr><th scope="col">Size</th><th scope="col">Minutes</th></tr></thead>
+        <tbody>
+        <tr><td>Toy</td><td>30</td></tr>
+        <tr><td>Small</td><td>40</td></tr>
+        <tr><td>Medium</td><td>60</td></tr>
+        <tr><td>Large</td><td>90</td></tr>
+        <tr><td>Giant</td><td>60</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tablewrap"><table>
+        <caption class="hide">Breed type and what it adds to the sum</caption>
+        <thead><tr><th scope="col">Breed type</th><th scope="col">Factor</th></tr></thead>
+        <tbody>
+        <tr><td>Flat-faced</td><td>0.6</td></tr>
+        <tr><td>Companion, terrier, hound, mixed</td><td>1.0</td></tr>
+        <tr><td>Working</td><td>1.15</td></tr>
+        <tr><td>Sporting</td><td>1.35</td></tr>
+        <tr><td>Herding</td><td>1.5</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tablewrap"><table>
+        <caption class="hide">Age and what it adds to the sum</caption>
+        <thead><tr><th scope="col">Age</th><th scope="col">Factor</th></tr></thead>
+        <tbody>
+        <tr><td>Puppy</td><td>0.6</td></tr>
+        <tr><td>Adult</td><td>1.0</td></tr>
+        <tr><td>Senior</td><td>0.7</td></tr>
+        </tbody>
+      </table></div>
+    </div>
 
     <h3>What is theirs and what is ours</h3>
     <p>The bands are the Kennel Club's and PDSA's. Turning bands into one number per dog is our interpolation, and neither organisation endorses or is connected with Good Walk. Two honest caveats. First, the puppy and senior factors are our judgment: PDSA says to keep puppy sessions short and to pick shorter, flatter routes for older dogs, and the RSPCA suggests shorter walks, little and often, but none of them gives a ratio. Second, the giant base of 60 is below what both sources give for Great Danes, so raise it if that is your dog.</p>
@@ -307,7 +340,7 @@
   if (APP_STORE_URL) {
     document.querySelectorAll("[data-store-btn]").forEach(function (b) { b.href = APP_STORE_URL; });
     document.querySelectorAll("[data-store-label]").forEach(function (l) { l.textContent = "Download on the App Store"; });
-    document.querySelectorAll("[data-store-note]").forEach(function (n) { n.textContent = "Free for 7 days."; });
+    document.querySelectorAll("[data-store-note]").forEach(function (n) { n.textContent = "Free for 7 days, then $19.99 a year."; });
   }
 </script>
 </body>

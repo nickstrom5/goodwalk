@@ -108,11 +108,18 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    func restore() async {
+    /// Returns true when there was something to restore. When there wasn't, the caller says so:
+    /// a button that appears to do nothing reads as broken.
+    @discardableResult
+    func restore() async -> Bool {
+        purchaseError = nil
         try? await AppStore.sync()
         await refreshEntitlements()
         Analytics.track(.restoreTapped, ["isPro": isPro])
+        return isPro
     }
+
+    static let nothingToRestore = "No purchase found for this Apple ID."
 
     func refreshEntitlements() async {
         defer { hasCheckedEntitlements = true }

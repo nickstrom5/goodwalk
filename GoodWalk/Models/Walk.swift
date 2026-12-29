@@ -62,9 +62,11 @@ struct WeekDay: Identifiable, Equatable {
 
 // Decoded by hand so walks saved by an older build still load. The synthesized decoder throws
 // on a missing key even when the property has a default, and one bad walk fails the whole log.
+// A stored property left out of `CodingKeys` compiles, works until the app is closed, and is then
+// gone: add it there, in the decoder, and to `PersistenceTests.testANewSaveRoundTrips`.
 extension Walk {
     enum CodingKeys: String, CodingKey {
-        case id, start, minutes, distanceMeters, distanceEstimated, source, dogIDs, hasPhoto
+        case id, start, minutes, distanceMeters, distanceEstimated, source, dogIDs, hasPhoto, timeZoneID
     }
 
     init(from decoder: Decoder) throws {
@@ -78,6 +80,7 @@ extension Walk {
                   distanceEstimated: try c.decodeIfPresent(Bool.self, forKey: .distanceEstimated) ?? true,
                   source: (try? c.decodeIfPresent(Source.self, forKey: .source)) ?? .quickLog,
                   dogIDs: try c.decodeIfPresent([UUID].self, forKey: .dogIDs) ?? [],
-                  hasPhoto: try c.decodeIfPresent(Bool.self, forKey: .hasPhoto) ?? false)
+                  hasPhoto: try c.decodeIfPresent(Bool.self, forKey: .hasPhoto) ?? false,
+                  timeZoneID: try c.decodeIfPresent(String.self, forKey: .timeZoneID))
     }
 }

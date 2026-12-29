@@ -54,7 +54,10 @@ struct OnboardingFlow: View {
         step = next
     }
 
+    /// The paywall can call this twice for one purchase: once when `isPro` flips, once when the
+    /// purchase returns. Onboarding is completed once.
     private func finish() {
+        guard !appState.hasCompletedOnboarding else { return }
         Analytics.track(.onboardingCompleted)
         appState.hasCompletedOnboarding = true
     }

@@ -123,9 +123,11 @@ struct HomeView: View {
         .sheet(item: $finishedWalk, onDismiss: presentQueuedMilestone) { walk in
             WalkResultView(walk: walk)
         }
-        .onChange(of: appState.lastWalk) { _, walk in
+        // The id, not the walk: adding a photo to it later from the calendar changes the walk, and
+        // must not bring "Nice walk." up a second time.
+        .onChange(of: appState.lastWalk?.id) { _, _ in
             // Only a walk that was actually timed; a quick log has no moment worth a photo.
-            guard let walk, walk.source == .timer else { return }
+            guard let walk = appState.lastWalk, walk.source == .timer else { return }
             finishedWalk = walk
         }
         .onChange(of: appState.pendingMilestone) { _, milestone in
